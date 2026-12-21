@@ -33,8 +33,8 @@ public class Game {
     /** Groupe travaillé par chaque exercice à la maison. */
     public static final int[] EX_GROUP = {TRONC, BRAS, JAMBES, JAMBES, BRAS, TRONC, BRAS};
 
-    /** Première séance : lundi 28 décembre 2026. */
-    public static final String GYM_START = "2026-12-28";
+    /** Première séance : lundi 21 décembre 2026. */
+    public static final String GYM_START = "2026-12-21";
     static final int GYM_XP = 60, GYM_PENALTY = 30, MISSION_PENALTY = 15;
 
     static final String[] RANK = {"Débutant", "Motivé", "Régulier", "Costaud", "Athlète",

@@ -284,7 +284,7 @@ public class Main extends Activity {
         c.setBackground(rr(CARD, 20));
         c.addView(tv("Salle · lundi, mercredi, vendredi", 13, DIM, false));
         if (g.today.compareTo(Game.GYM_START) < 0) {
-            c.addView(tv("Début le lundi 28 décembre 💪", 16, WHITE, true));
+            c.addView(tv("Début le lundi 21 décembre 💪", 16, WHITE, true));
         } else {
             boolean[] done = g.doneThisWeek(g.today);
             String s = "";

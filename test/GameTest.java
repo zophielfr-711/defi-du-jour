@@ -18,15 +18,15 @@ public class GameTest {
     }
 
     public static void main(String[] args) {
-        check(!Game.isGymDay("2026-12-21"), "pas de salle avant le début");
-        check(Game.isGymDay("2026-12-28") && Game.isGymDay("2026-12-30") && Game.isGymDay("2027-01-01"), "lun mer ven");
-        check(!Game.isGymDay("2026-12-29") && !Game.isGymDay("2027-01-02"), "autres jours");
+        check(!Game.isGymDay("2026-12-19"), "pas de salle avant le début");
+        check(Game.isGymDay("2026-12-21") && Game.isGymDay("2026-12-23") && Game.isGymDay("2026-12-25"), "lun mer ven");
+        check(!Game.isGymDay("2026-12-22") && !Game.isGymDay("2026-12-26"), "autres jours");
 
         for (int seed = 0; seed < 500; seed++) {
             data.clear();
             Random r = new Random(seed);
             // 6 semaines : on fait toutes les missions, tous les bonus permis et toutes les séances.
-            String day = "2026-12-21";
+            String day = "2026-12-14";
             for (int n = 0; n < 42; n++, day = Game.shift(day, 1)) {
                 Game g = new Game(kv, day, r);
                 g.process();
@@ -53,7 +53,7 @@ public class GameTest {
             }
             check(data.containsKey("tot_gym_0") && data.containsKey("tot_gym_1") && data.containsKey("tot_gym_2"), "les 3 groupes");
             // Chaque semaine de salle : 3 groupes différents.
-            for (String monday = "2026-12-28"; monday.compareTo("2027-02-01") < 0; monday = Game.shift(monday, 7)) {
+            for (String monday = "2026-12-21"; monday.compareTo("2027-02-01") < 0; monday = Game.shift(monday, 7)) {
                 boolean[] w = new Game(kv, Game.shift(monday, 6), r).doneThisWeek(Game.shift(monday, 6));
                 check(w[0] && w[1] && w[2], "3 groupes la semaine du " + monday + " seed " + seed);
             }
