@@ -27,7 +27,7 @@ public class GameTest {
             Random r = new Random(seed);
             // 6 semaines : on fait toutes les missions, tous les bonus permis et toutes les séances.
             String day = "2026-12-14";
-            for (int n = 0; n < 42; n++, day = Game.shift(day, 1)) {
+            for (int n = 0; n < 56; n++, day = Game.shift(day, 1)) {
                 Game g = new Game(kv, day, r);
                 g.process();
                 check(g.penalty() == 0, "aucune pénalité quand tout est fait " + day);
