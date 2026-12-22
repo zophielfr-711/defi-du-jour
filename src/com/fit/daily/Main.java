@@ -180,7 +180,9 @@ public class Main extends Activity {
         LinearLayout c = row();
         LinearLayout texts = column();
         texts.addView(tv("🏋️ Salle", 22, gymOk ? WHITE : DIM, true));
-        texts.addView(tv(gymOk ? "Tu choisis bras, tronc ou jambes" : "Les 3 groupes sont faits cette semaine",
+        texts.addView(tv(gymOk ? "Tu choisis bras, tronc ou jambes"
+                : g.gymWeek(g.today) >= Game.WEEK_MAX ? Game.WEEK_MAX + " séances faites cette semaine : repos"
+                : "Aucun groupe disponible aujourd'hui",
                 13, DIM, false));
         c.addView(texts, new LinearLayout.LayoutParams(0, -2, 1));
         if (gymOk) {
@@ -342,11 +344,21 @@ public class Main extends Activity {
         LinearLayout c = column();
         c.setPadding(dp(20), dp(14), dp(20), dp(14));
         c.setBackground(rr(CARD, 20));
-        c.addView(tv("Salle cette semaine", 13, DIM, false));
-        boolean[] done = g.doneThisWeek(g.today);
+        int total = g.gymWeek(g.today);
+        c.addView(tv("Salle cette semaine : " + total + " (minimum " + Game.WEEK_MIN + ", maximum " + Game.WEEK_MAX + ")",
+                13, DIM, false));
+        int[] n = g.weekCounts(g.today);
         String s = "";
-        for (int i = 0; i < 3; i++) s += (i > 0 ? "    " : "") + Game.GROUP[i] + (done[i] ? " ✓" : " ·");
+        for (int i = 0; i < 3; i++) s += (i > 0 ? "    " : "") + Game.GROUP[i] + " " + n[i];
         c.addView(tv(s, 16, WHITE, true));
+        int daysLeft = 7 - Game.dayOfWeek(g.today); // jours restants après aujourd'hui
+        int missing = Game.WEEK_MIN - total;
+        if (missing > 0 && g.mode() != Game.GYM) {
+            int chances = daysLeft + 1;
+            c.addView(tv("Il te manque " + missing + " séance" + (missing > 1 ? "s" : "") + " pour le minimum"
+                    + (chances <= missing ? " : plus de repos possible !" : " (" + chances + " jours restants)"),
+                    12, chances <= missing ? LOSS : GOLD, false));
+        }
         list.addView(c, margins(-1, -2, 0, 14, 0, 0));
     }
 

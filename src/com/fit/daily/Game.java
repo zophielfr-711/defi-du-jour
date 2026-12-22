@@ -33,6 +33,7 @@ public class Game {
     /** Groupe travaillé par chaque exercice à la maison. */
     public static final int[] EX_GROUP = {TRONC, BRAS, JAMBES, JAMBES, BRAS, TRONC, BRAS};
 
+    public static final int WEEK_MIN = 3, WEEK_MAX = 5;
     static final int GYM_XP = 60, GYM_PENALTY = 30, MISSION_PENALTY = 15;
 
     static final String[] RANK = {"Débutant", "Motivé", "Régulier", "Costaud", "Athlète",
@@ -73,6 +74,11 @@ public class Game {
         Calendar c = cal(day);
         c.add(Calendar.DAY_OF_YEAR, n);
         return fmt().format(c.getTime());
+    }
+
+    /** Jour de la semaine : 1 = lundi ... 7 = dimanche. */
+    public static int dayOfWeek(String day) {
+        return (cal(day).get(Calendar.DAY_OF_WEEK) + 5) % 7 + 1;
     }
 
     static String monday(String day) {
@@ -131,14 +137,19 @@ public class Game {
         return kv.num("gym_" + day, -1);
     }
 
-    /** Groupes déjà faits à la salle dans la semaine (lundi à dimanche) de ce jour, avant ou pendant ce jour. */
-    public boolean[] doneThisWeek(String day) {
-        boolean[] done = new boolean[3];
+    /** Séances de salle par groupe depuis le lundi de la semaine de ce jour, jusqu'à ce jour compris. */
+    public int[] weekCounts(String day) {
+        int[] n = new int[3];
         for (String d = monday(day); d.compareTo(day) <= 0; d = shift(d, 1)) {
             int g = gymGroup(d);
-            if (g >= 0) done[g] = true;
+            if (g >= 0) n[g]++;
         }
-        return done;
+        return n;
+    }
+
+    public int gymWeek(String day) {
+        int[] n = weekCounts(day);
+        return n[0] + n[1] + n[2];
     }
 
     /** Groupes travaillés à la maison (défi réussi) ce jour-là. */
@@ -151,12 +162,17 @@ public class Game {
 
     /** Pourquoi ce groupe n'est pas proposé à la salle aujourd'hui (null = on peut le choisir). */
     public String gymBlock(int g) {
-        if (doneThisWeek(today)[g]) return "Déjà fait cette semaine";
+        if (gymWeek(today) >= WEEK_MAX) return WEEK_MAX + " séances faites cette semaine : repos";
+        if (gymGroup(shift(today, -1)) == g) return "Fait hier, laisse-le récupérer";
+        // Roulement sur la durée (pas seulement la semaine) : on ne passe pas devant les autres groupes.
+        int[] n = {gymTotal(0), gymTotal(1), gymTotal(2)};
+        int min = Math.min(n[0], Math.min(n[1], n[2]));
+        if (n[g] > min) return "À ton tour de faire les autres groupes d'abord";
         if (homeGroups(shift(today, -1))[g]) {
-            // Si tout est bloqué, on laisse choisir parmi les groupes pas encore faits.
-            boolean[] week = doneThisWeek(today), home = homeGroups(shift(today, -1));
+            // On évite le groupe travaillé hier à la maison, sauf s'il ne reste rien d'autre.
+            boolean[] home = homeGroups(shift(today, -1));
             for (int o = 0; o < 3; o++)
-                if (!week[o] && !home[o]) return "Travaillé hier à la maison";
+                if (o != g && n[o] == min && !home[o] && gymGroup(shift(today, -1)) != o) return "Travaillé hier à la maison";
         }
         return null;
     }
@@ -331,9 +347,15 @@ public class Game {
         String last = kv.str("last");
         if (last == null) {
             kv.put("last", today);
+            if (kv.str("first") == null) kv.put("first", today);
             return;
         }
         if (last.compareTo(today) >= 0) return;
+        String first = kv.str("first");
+        if (first == null) {
+            first = today;
+            kv.put("first", first);
+        }
         int xp = xp(), lost = 0;
         for (String d = last; d.compareTo(today) < 0; d = shift(d, 1)) {
             int cost = 0;
@@ -347,6 +369,8 @@ public class Game {
                 else for (String s : m.split(","))
                     if (!kv.flag("d_" + ID[Integer.parseInt(s)] + "_" + d)) cost += MISSION_PENALTY;
             }
+            if (cal(d).get(Calendar.DAY_OF_WEEK) == Calendar.SUNDAY && monday(d).compareTo(first) >= 0)
+                cost += Math.max(0, WEEK_MIN - gymWeek(d)) * GYM_PENALTY;
             cost = Math.min(xp, cost);
             xp -= cost;
             lost += cost;

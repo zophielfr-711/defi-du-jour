@@ -3,7 +3,7 @@
 Petite appli Android : des missions de sport à la maison, et la salle le lundi, mercredi et vendredi.
 
 - **Chaque jour**, à la première ouverture, tu choisis : **Salle** ou **Défis du jour**.
-- **Salle** : tu choisis bras, tronc ou jambes, sans exercice imposé. Jamais deux fois le même groupe dans la semaine.
+- **Salle** : tu choisis bras, tronc ou jambes, sans exercice imposé. Roulement des groupes qui continue d'une semaine à l'autre (tu ne repasses pas devant les autres groupes), jamais le même deux jours de suite. Entre 3 et 5 séances par semaine (−30 XP par séance manquante sous le minimum).
 - **Défis du jour** : 2 missions adaptées à ta dernière séance (pas de jambes le lendemain d'une séance jambes, par exemple).
 - XP, niveaux, séries, rappels.
 - Tout reste sur le téléphone. Le seul accès internet sert à vérifier les mises à jour.

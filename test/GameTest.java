@@ -30,7 +30,8 @@ public class GameTest {
                 check(g.mode() < 0 && g.missions().length == 0, "rien avant le choix " + day);
                 for (int i = 0; i < 7; i++) check(g.lock(i) != null && g.set(i, 100) == null, "bloqué avant le choix");
 
-                if (r.nextInt(3) == 0 && g.gymFree() > 0) {
+                boolean must = Game.WEEK_MIN - g.gymWeek(day) >= 8 - Game.dayOfWeek(day);
+                if ((must || r.nextInt(10) < 1 + seed % 9) && g.gymFree() > 0) {
                     check(g.choose(Game.GYM), "choisir la salle " + day);
                     gymDays++;
                     check(g.missions().length == 0, "pas de mission les jours de salle " + day);
@@ -54,14 +55,20 @@ public class GameTest {
                     for (int i = 0; i < 7; i++) if (g.lock(i) == null) g.set(i, Game.TARGET[i]);
                 }
             }
-            // Jamais deux fois le même groupe dans la même semaine (lundi à dimanche).
+            // Roulement : au plus 5 séances par semaine, groupes équilibrés sur la durée (même d'une semaine à l'autre),
+            // jamais le même groupe deux jours de suite.
+            Game end = new Game(kv, day, r);
+            int hi = Math.max(end.gymTotal(0), Math.max(end.gymTotal(1), end.gymTotal(2)));
+            int lo = Math.min(end.gymTotal(0), Math.min(end.gymTotal(1), end.gymTotal(2)));
+            check(hi - lo <= 1, "groupes déséquilibrés " + end.gymTotal(0) + end.gymTotal(1) + end.gymTotal(2) + " seed " + seed);
             for (String monday = "2026-12-14"; monday.compareTo("2027-02-08") < 0; monday = Game.shift(monday, 7)) {
-                int[] count = new int[3];
-                for (int k = 0; k < 7; k++) {
-                    int grp = new Game(kv, monday, r).gymGroup(Game.shift(monday, k));
-                    if (grp >= 0) count[grp]++;
-                }
-                for (int c : count) check(c <= 1, "deux fois le même groupe, semaine du " + monday + " seed " + seed);
+                Game w = new Game(kv, Game.shift(monday, 6), r);
+                check(w.gymWeek(Game.shift(monday, 6)) <= Game.WEEK_MAX, "plus de 5 séances, semaine du " + monday + " seed " + seed);
+            }
+            for (String d = "2026-12-15"; d.compareTo(day) < 0; d = Game.shift(d, 1)) {
+                Game w = new Game(kv, d, r);
+                int a1 = w.gymGroup(d);
+                check(a1 < 0 || a1 != w.gymGroup(Game.shift(d, -1)), "même groupe deux jours de suite " + d);
             }
         }
         check(gymDays > 1000 && dailyDays > 1000, "les deux programmes sont utilisés");
@@ -76,6 +83,34 @@ public class GameTest {
                 check(Game.EX_GROUP[i] != Game.JAMBES, "pas de jambes le lendemain d'une séance jambes");
             check(mon.lock(3) != null && mon.lock(2) != null, "squats et chaise au repos");
         }
+
+        // Minimum 3 séances par semaine : -30 XP par séance manquante, une fois la semaine finie.
+        data.clear();
+        data.put("xp", 200);
+        data.put("first", "2026-12-14");
+        data.put("last", "2026-12-20");
+        data.put("dm_2026-12-20", Game.DAILY);
+        data.put("m_2026-12-20", "0,1");
+        data.put("d_planche_2026-12-20", true);
+        data.put("d_pompes_2026-12-20", true);
+        data.put("gym_2026-12-15", Game.BRAS);
+        new Game(kv, "2026-12-21", new Random(1)).process();
+        check(data.get("xp").equals(140), "2 séances manquantes sur 3 : -60 XP");
+
+        // Semaine à 3 séances : pas de pénalité.
+        data.clear();
+        data.put("xp", 200);
+        data.put("first", "2026-12-14");
+        data.put("last", "2026-12-20");
+        data.put("dm_2026-12-20", Game.DAILY);
+        data.put("m_2026-12-20", "0,1");
+        data.put("d_planche_2026-12-20", true);
+        data.put("d_pompes_2026-12-20", true);
+        data.put("gym_2026-12-15", Game.BRAS);
+        data.put("gym_2026-12-17", Game.TRONC);
+        data.put("gym_2026-12-19", Game.JAMBES);
+        new Game(kv, "2026-12-21", new Random(1)).process();
+        check(data.get("xp").equals(200), "3 séances : aucune pénalité");
 
         // Séance de salle choisie mais ratée : -30 XP.
         data.clear();
