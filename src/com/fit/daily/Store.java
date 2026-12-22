@@ -60,10 +60,10 @@ final class Store {
             nm.notify(i, b.build());
         }
 
-        if (g.gym(g.today) && g.gymGroup(g.today) < 0) {
+        if (g.mode() < 0 || (g.mode() == Game.GYM && g.gymGroup(g.today) < 0)) {
             Intent open = new Intent(c, Main.class);
             nm.notify(GYM_NOTIF, builder(c)
-                    .setContentTitle("Salle aujourd'hui : bras, tronc ou jambes ?")
+                    .setContentTitle(g.mode() < 0 ? "Salle ou défis aujourd'hui ?" : "Salle aujourd'hui : bras, tronc ou jambes ?")
                     .setContentText(atStake)
                     .setContentIntent(PendingIntent.getActivity(c, GYM_NOTIF, open, UPDATE))
                     .build());

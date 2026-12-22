@@ -2,9 +2,9 @@
 
 Petite appli Android : des missions de sport à la maison, et la salle le lundi, mercredi et vendredi.
 
-- **Choix en haut de l'écran** : mode Salle ou mode Défis du jour.
-- **Salle** (à partir du 21 décembre 2026) : tu choisis bras, tronc ou jambes, sans exercice imposé. Jamais deux fois le même groupe dans la semaine.
-- **Autres jours** : 2 missions qui complètent la salle (pas le groupe fait la veille à la salle).
+- **Chaque jour**, à la première ouverture, tu choisis : **Salle** ou **Défis du jour**.
+- **Salle** : tu choisis bras, tronc ou jambes, sans exercice imposé. Jamais deux fois le même groupe dans la semaine.
+- **Défis du jour** : 2 missions adaptées à ta dernière séance (pas de jambes le lendemain d'une séance jambes, par exemple).
 - XP, niveaux, séries, rappels.
 - Tout reste sur le téléphone. Le seul accès internet sert à vérifier les mises à jour.
 

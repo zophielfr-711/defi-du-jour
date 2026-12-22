@@ -3,7 +3,7 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.Random;
 
-/** Simule des semaines entières et vérifie les règles salle / maison. */
+/** Simule des semaines entières, avec un choix salle / défis chaque jour, et vérifie les règles. */
 public class GameTest {
     static final Map<String, Object> data = new HashMap<String, Object>();
     static final Game.Kv kv = new Game.Kv() {
@@ -18,70 +18,88 @@ public class GameTest {
     }
 
     public static void main(String[] args) {
-        check(!Game.isGymDay("2026-12-19"), "pas de salle avant le début");
-        check(Game.isGymDay("2026-12-21") && Game.isGymDay("2026-12-23") && Game.isGymDay("2026-12-25"), "lun mer ven");
-        check(!Game.isGymDay("2026-12-22") && !Game.isGymDay("2026-12-26"), "autres jours");
-
+        int gymDays = 0, dailyDays = 0;
         for (int seed = 0; seed < 500; seed++) {
             data.clear();
             Random r = new Random(seed);
-            // 6 semaines : on fait toutes les missions, tous les bonus permis et toutes les séances.
-            String day = "2026-12-14";
+            String day = "2026-12-14"; // un lundi
             for (int n = 0; n < 56; n++, day = Game.shift(day, 1)) {
                 Game g = new Game(kv, day, r);
                 g.process();
-                check(g.penalty() == 0, "aucune pénalité quand tout est fait " + day);
-                if (Game.isGymDay(day)) {
+                check(g.penalty() == 0, "aucune pénalité quand tout est fait " + day + " seed " + seed);
+                check(g.mode() < 0 && g.missions().length == 0, "rien avant le choix " + day);
+                for (int i = 0; i < 7; i++) check(g.lock(i) != null && g.set(i, 100) == null, "bloqué avant le choix");
+
+                if (r.nextInt(3) == 0 && g.gymFree() > 0) {
+                    check(g.choose(Game.GYM), "choisir la salle " + day);
+                    gymDays++;
                     check(g.missions().length == 0, "pas de mission les jours de salle " + day);
                     for (int i = 0; i < 7; i++) check(g.set(i, 100) == null, "pas d'exercice maison " + day);
-                    int free = 0, pick = -1;
-                    for (int i = 0; i < 3; i++) if (g.gymBlock(i) == null) { free++; if (pick < 0 || r.nextBoolean()) pick = i; }
-                    check(free >= 1, "au moins un groupe à choisir " + day + " seed " + seed);
+                    int pick = -1;
+                    for (int i = 0; i < 3; i++) if (g.gymBlock(i) == null && (pick < 0 || r.nextBoolean())) pick = i;
                     check(g.gymDone(pick) != null, "séance validée " + day);
                     check(g.gymDone(pick) == null, "une seule séance par jour");
+                    check(!g.canChoose(), "plus de changement après la séance");
                 } else {
+                    check(g.choose(Game.DAILY), "choisir les défis " + day);
+                    dailyDays++;
                     int[] m = g.missions();
                     check(m.length == 2 && m[0] != m[1], "2 missions " + day);
                     int yesterday = g.gymGroup(Game.shift(day, -1));
                     for (int i : m) {
-                        check(Game.EX_GROUP[i] != yesterday, "pas le groupe de la salle d'hier " + day);
+                        check(Game.EX_GROUP[i] != yesterday, "pas le groupe de la salle d'hier " + day + " seed " + seed);
                         check(g.lock(i) == null, "mission faisable " + day);
                         g.set(i, Game.TARGET[i]);
                     }
                     for (int i = 0; i < 7; i++) if (g.lock(i) == null) g.set(i, Game.TARGET[i]);
                 }
             }
-            check(data.containsKey("tot_gym_0") && data.containsKey("tot_gym_1") && data.containsKey("tot_gym_2"), "les 3 groupes");
-            // Chaque semaine de salle : 3 groupes différents.
-            for (String monday = "2026-12-21"; monday.compareTo("2027-02-01") < 0; monday = Game.shift(monday, 7)) {
-                boolean[] w = new Game(kv, Game.shift(monday, 6), r).doneThisWeek(Game.shift(monday, 6));
-                check(w[0] && w[1] && w[2], "3 groupes la semaine du " + monday + " seed " + seed);
+            // Jamais deux fois le même groupe dans la même semaine (lundi à dimanche).
+            for (String monday = "2026-12-14"; monday.compareTo("2027-02-08") < 0; monday = Game.shift(monday, 7)) {
+                int[] count = new int[3];
+                for (int k = 0; k < 7; k++) {
+                    int grp = new Game(kv, monday, r).gymGroup(Game.shift(monday, k));
+                    if (grp >= 0) count[grp]++;
+                }
+                for (int c : count) check(c <= 1, "deux fois le même groupe, semaine du " + monday + " seed " + seed);
             }
         }
+        check(gymDays > 1000 && dailyDays > 1000, "les deux programmes sont utilisés");
 
-        // Exemple de Simon : squats le dimanche, pas de jambes le lundi.
-        data.clear();
-        data.put("d_squats_2026-12-27", true);
-        Game mon = new Game(kv, "2026-12-28", new Random(1));
-        check("Travaillé hier à la maison".equals(mon.gymBlock(Game.JAMBES)), "jambes bloquées");
-        check(mon.gymBlock(Game.BRAS) == null && mon.gymBlock(Game.TRONC) == null, "bras et tronc libres");
+        // Exemple de Simon : séance jambes le dimanche, donc pas de squats ni de chaise le lundi.
+        for (int seed = 0; seed < 200; seed++) {
+            data.clear();
+            data.put("gym_2026-12-20", Game.JAMBES);
+            Game mon = new Game(kv, "2026-12-21", new Random(seed));
+            mon.choose(Game.DAILY);
+            for (int i : mon.missions())
+                check(Game.EX_GROUP[i] != Game.JAMBES, "pas de jambes le lendemain d'une séance jambes");
+            check(mon.lock(3) != null && mon.lock(2) != null, "squats et chaise au repos");
+        }
 
-        // Mode « défis du jour » : des missions tous les jours, jamais de salle.
-        data.clear();
-        Game d = new Game(kv, "2026-12-21", new Random(1));
-        check(d.gym("2026-12-21") && d.missions().length == 0, "salle par défaut le lundi");
-        d.setMode(Game.MODE_DAILY);
-        check(!d.gym("2026-12-21") && d.missions().length == 2, "défis le lundi en mode défis");
-        d.setMode(Game.MODE_GYM);
-        check(d.gym("2026-12-21") && d.missions().length == 0, "retour en mode salle");
-
-        // Séance ratée : -30 XP.
+        // Séance de salle choisie mais ratée : -30 XP.
         data.clear();
         data.put("xp", 100);
-        data.put("last", "2026-12-28");
-        Game tue = new Game(kv, "2026-12-29", new Random(1));
+        data.put("last", "2026-12-21");
+        data.put("dm_2026-12-21", Game.GYM);
+        Game tue = new Game(kv, "2026-12-22", new Random(1));
         tue.process();
         check(tue.xp() == 70 && tue.penalty() == 30, "pénalité séance");
+
+        // Jour sans aucun choix : -30 XP, comme deux missions ratées.
+        data.clear();
+        data.put("xp", 100);
+        data.put("last", "2026-12-21");
+        new Game(kv, "2026-12-22", new Random(1)).process();
+        check(data.get("xp").equals(70), "pénalité jour sans choix");
+
+        // Données de la version précédente : séance faite sans choix enregistré = pas de pénalité.
+        data.clear();
+        data.put("xp", 100);
+        data.put("last", "2026-12-21");
+        data.put("gym_2026-12-21", Game.BRAS);
+        new Game(kv, "2026-12-22", new Random(1)).process();
+        check(data.get("xp").equals(100), "ancienne séance respectée");
         System.out.println("OK : toutes les règles sont respectées");
     }
 }
