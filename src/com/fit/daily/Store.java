@@ -60,7 +60,7 @@ final class Store {
             nm.notify(i, b.build());
         }
 
-        if (Game.isGymDay(g.today) && g.gymGroup(g.today) < 0) {
+        if (g.gym(g.today) && g.gymGroup(g.today) < 0) {
             Intent open = new Intent(c, Main.class);
             nm.notify(GYM_NOTIF, builder(c)
                     .setContentTitle("Salle aujourd'hui : bras, tronc ou jambes ?")

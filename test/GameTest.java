@@ -66,6 +66,15 @@ public class GameTest {
         check("Travaillé hier à la maison".equals(mon.gymBlock(Game.JAMBES)), "jambes bloquées");
         check(mon.gymBlock(Game.BRAS) == null && mon.gymBlock(Game.TRONC) == null, "bras et tronc libres");
 
+        // Mode « défis du jour » : des missions tous les jours, jamais de salle.
+        data.clear();
+        Game d = new Game(kv, "2026-12-21", new Random(1));
+        check(d.gym("2026-12-21") && d.missions().length == 0, "salle par défaut le lundi");
+        d.setMode(Game.MODE_DAILY);
+        check(!d.gym("2026-12-21") && d.missions().length == 2, "défis le lundi en mode défis");
+        d.setMode(Game.MODE_GYM);
+        check(d.gym("2026-12-21") && d.missions().length == 0, "retour en mode salle");
+
         // Séance ratée : -30 XP.
         data.clear();
         data.put("xp", 100);

@@ -88,6 +88,25 @@ public class Game {
         return d == Calendar.MONDAY || d == Calendar.WEDNESDAY || d == Calendar.FRIDAY;
     }
 
+    // ---------- mode : salle ou défis ----------
+
+    public static final int MODE_GYM = 0, MODE_DAILY = 1;
+
+    public int mode() {
+        return kv.num("mode", MODE_GYM);
+    }
+
+    /** Change de mode (les jours passés sont d'abord réglés avec l'ancien mode). */
+    public void setMode(int mode) {
+        process();
+        kv.put("mode", mode);
+    }
+
+    /** Vrai si ce jour est un jour de salle dans le mode choisi. */
+    public boolean gym(String day) {
+        return mode() == MODE_GYM && isGymDay(day);
+    }
+
     // ---------- salle ----------
 
     /** Groupe fait à la salle ce jour-là, ou -1. */
@@ -129,7 +148,7 @@ public class Game {
 
     /** Les 2 missions à la maison du jour. Aucune les jours de salle. */
     public int[] missions() {
-        if (isGymDay(today)) return new int[0];
+        if (gym(today)) return new int[0];
         String m = kv.str("m_" + today);
         if (m == null) {
             m = pick();
@@ -159,7 +178,7 @@ public class Game {
         List<Integer> ok = new ArrayList<Integer>();
         for (int i : all) if (EX_GROUP[i] != gymYesterday) ok.add(i);
 
-        if (isGymDay(shift(today, 1))) {
+        if (gym(shift(today, 1))) {
             // Veille de salle : un seul groupe à la maison, pour garder du choix le lendemain.
             boolean[] week = doneThisWeek(shift(today, 1));
             int group = -1;
@@ -197,12 +216,12 @@ public class Game {
 
     /** Pourquoi cet exercice à la maison est bloqué aujourd'hui (null = libre). */
     public String lock(int i) {
-        if (isGymDay(today)) return "Jour de salle";
+        if (gym(today)) return "Jour de salle";
         if (done(i)) return null;
         if (gymGroup(shift(today, -1)) == EX_GROUP[i]) return "En récupération (salle hier)";
         if (isMission(i)) return null;
         if (kv.flag("d_" + ID[i] + "_" + shift(today, -1))) return "En récupération (fait hier)";
-        if (isGymDay(shift(today, 1))) {
+        if (gym(shift(today, 1))) {
             boolean[] week = doneThisWeek(shift(today, 1)), home = homeGroups(today);
             home[EX_GROUP[i]] = true;
             boolean left = false;
@@ -245,7 +264,7 @@ public class Game {
 
     /** Séance faite à la salle. */
     public Gain gymDone(int g) {
-        if (!isGymDay(today) || gymGroup(today) >= 0 || gymBlock(g) != null) return null;
+        if (!gym(today) || gymGroup(today) >= 0 || gymBlock(g) != null) return null;
         kv.put("gym_" + today, g);
         kv.put("tot_gym_" + g, gymTotal(g) + 1);
         Gain gain = reward(GYM_XP, true, true);
@@ -317,7 +336,7 @@ public class Game {
         int xp = xp(), lost = 0;
         for (String d = last; d.compareTo(today) < 0; d = shift(d, 1)) {
             int cost = 0;
-            if (isGymDay(d)) {
+            if (gym(d)) {
                 if (gymGroup(d) < 0) cost = GYM_PENALTY;
             } else {
                 String m = kv.str("m_" + d);

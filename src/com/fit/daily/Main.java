@@ -106,9 +106,10 @@ public class Main extends Activity {
 
         if (updateUrl != null) updateCard(list);
         header(list, g);
-        if (Game.isGymDay(g.today)) gymDay(list, g);
+        modeSwitch(list, g);
+        if (g.gym(g.today)) gymDay(list, g);
         else homeDay(list, g);
-        week(list, g);
+        if (g.mode() == Game.MODE_GYM) week(list, g);
 
         TextView v = tv("Version " + versionCode() + "  ·  Vérifier les mises à jour", 12, DIM, false);
         v.setGravity(17);
@@ -163,6 +164,30 @@ public class Main extends Activity {
         t.setPadding(0, dp(6), 0, 0);
         c.addView(t);
         addCard(list, c, 22);
+    }
+
+    private void modeSwitch(LinearLayout list, Game g) {
+        LinearLayout r = new LinearLayout(this);
+        r.setBackground(rr(CARD, 18));
+        r.setPadding(dp(4), dp(4), dp(4), dp(4));
+        String[] names = {"🏋️ Salle", "🎯 Défis du jour"};
+        for (int i = 0; i < 2; i++) {
+            final int mode = i;
+            boolean on = g.mode() == i;
+            TextView t = tv(names[i], 15, on ? WHITE : DIM, true);
+            t.setGravity(17);
+            t.setPadding(0, dp(12), 0, dp(12));
+            if (on) t.setBackground(rr(ACC, 14));
+            t.setOnClickListener(new View.OnClickListener() {
+                public void onClick(View view) {
+                    Store.game(Main.this).setMode(mode);
+                    Store.refresh(Main.this);
+                    home();
+                }
+            });
+            r.addView(t, new LinearLayout.LayoutParams(0, -2, 1));
+        }
+        addCard(list, r, 18);
     }
 
     // ---------- jour de salle ----------
